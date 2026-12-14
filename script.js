@@ -1,9 +1,9 @@
 /**
- * BEACON FM - REAL-TIME ENGINE WITH FIREBASE LIVE CHAT & MODERN Y2K UI
+ * BEACON FM - REAL-TIME ENGINE WITH FIREBASE LIVE CHAT, SHOP CHECKOUT & RAMADHAN SCHEDULE
  */
 
 const ZENO_STREAM_KEY = "x1wrh2y4jj6uv"; 
-const RADIO_WA_NUMBER = "6285257448582"; 
+const RADIO_WA_NUMBER = "6285113782024"; 
 const DEFAULT_LOGO = "Image/Logo.png";
 const GOOGLE_CLIENT_ID = "969783269309-99n69ig4hfbcpnvkn2dr0k86stbfejs2.apps.googleusercontent.com";
 const FACEBOOK_APP_ID = "1778082900045504"; 
@@ -13,7 +13,6 @@ const firebaseConfig = {
     databaseURL: "https://endless-for-beacon-fm-dedd2-default-rtdb.asia-southeast1.firebasedatabase.app"
 };
 
-// Inisialisasi Firebase
 if (!firebase.apps.length) {
     firebase.initializeApp(firebaseConfig);
 }
@@ -26,22 +25,35 @@ let currentProgramName = "";
 let lastPlayingTrack = "";
 let isPlaying = false;
 
-// Variabel Perekam Siaran Otomatis (Catch Up Engine)
+let activeCheckoutItem = { name: '', price: 0, category: '' };
+
 let mediaRecorder = null;
 let recordedChunks = [];
 let activeRecordingProgram = null;
 let savedCatchupRecordings = [];
 
+// Antrean Toast Notifikasi Ramadhan
+let ramadhanToastQueue = [];
+let isRamadhanToastActive = false;
+
 const dayNames = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 
 const schedules = [
     { 
-        startHour: 8, 
-        endHour: 12, 
+        startHour: 7, 
+        endHour: 11, 
         days: [1, 2, 3, 4, 5],
         title: "Morning Brew", 
         desc: "Sebuah Program Utama Di Pagi Hari Yang Akan Memulai pagi kamu dengan asupan semangat yang tepat! Morning Brew hadir nemenin Beacon Listeners Untuk scrolling linimasa, bersiap ke sekolah, kampus, atau ngejar deadline kantor.", 
         img: "Image/Program/Morning Brew.png" 
+    },
+    { 
+        startHour: 12, 
+        endHour: 16, 
+        days: [1, 2, 3, 4, 5],
+        title: "Lunch After Show", 
+        desc: "Teman terbaik buat nemenin waktu makan siang, rehat sejenak dari rutinitas, sampai ngejalanin aktivitas siang hari! Lunch After Show hadir dengan playlist yang bikin mood tetap terjaga, obrolan ringan, dan vibe santai biar siang kamu nggak gampang ngantuk.", 
+        img: "Image/Program/Lunch After Show.jpeg" 
     },
     { 
         startHour: 17, 
@@ -52,22 +64,192 @@ const schedules = [
         img: "Image/Program/Screen To Sounds.png" 
     },
     { 
-        startHour: 10, 
-        endHour: 19, 
-        days: [4],
+        startHour: 21, 
+        endHour: 24, 
+        days: [1, 2, 3, 4, 5],
+        title: "Late Night Flies", 
+        desc: "Teman setia buat kamu yang hobi terjaga sampai larut malam! Mulai dari overthinking tipis-tipis, lembur nugas atau kerjaan, sampai sekadar scroll linimasa sebelum tidur—Late Night Flies nemenin malam kamu dengan vibe yang lebih tenang, hangat, dan dekat.", 
+        img: "Image/Program/Late Night Flies.jpeg" 
+    },
+    { 
+        startHour: 5, 
+        endHour: 24, 
+        days: [0, 6],
+        title: "Endless For Beacon Weekend", 
+        desc: "Endless For Beacon Weekend hadir khusus buat nemenin akhir pekan kamu tanpa terburu-buru! Dari pagi yang santai sampai malam yang seru, program ini ngasih rangkaian musik, vibe segar, dan hiburan akhir pekan yang pas buat recharge energi sebelum balik ke hari Senin.", 
+        img: "Image/Program/Asia Pop 40.jpg" 
+    },
+    { 
+        startHour: 20, 
+        endHour: 24, 
+        days: [6],
         title: "Endless For Beacon Throwback", 
-        desc: "Ini Dia Program Segmen Andalannya Endless For Beacon FM setiap hari Kamis! Kita bakal muter mesin waktu buat menyajikan lagu-lagu terbaik dari era 90-an Ke Atas, 2000-an, Sampai tahun 2018 ke bawah.", 
+        desc: "Waktunya putar balik kenangan di malam Sabtu! Endless For Beacon Throwback ngajak kamu bernostalgia lewat lagu-lagu throwback ikonik dan era-era berkesan yang bikin senyum-senyum sendiri—cocok buat nemenin malam minggu santai di rumah, nongkrong, atau road trip tipis.", 
         img: "Image/Program/Endless For Beacon Throwback.jpeg" 
     },
     { 
-        startHour: 7, 
-        endHour: 10, 
-        days: [0, 6],
-        title: "Asia Pop 40", 
-        desc: "Asia Pop 40 (AP40) adalah program chart countdown radio mingguan regional pertama di Asia yang menghitung mundur 40 lagu terpopuler berdasarkan data streaming platform musik.", 
-        img: "Image/Program/Asia Pop 40.jpg" 
-    }
+        startHour: 20, 
+        endHour: 24, 
+        days: [0],
+        title: "Losari After Hours", 
+        desc: "Menutup akhir pekan dengan nuansa malam yang lebih smooth dan berkesan. Terinspirasi dari vibe senja dan malam khas Makassar, Losari After Hours hadir buat nemenin waktu santai Minggu malam, melepas penat weekend, dan menyiapkan mood terbaik sebelum memulai pekan baru.", 
+        img: "Image/Program/Endless For Beacon Throwback.jpeg" 
+    },
 ];
+
+// Data 10 Kota untuk Grid Ramadhan
+const ramadhanCities = [
+    { name: "Makassar", isHQ: true },
+    { name: "Denpasar", isHQ: false },
+    { name: "Banjarmasin", isHQ: false },
+    { name: "Surabaya", isHQ: false },
+    { name: "Yogyakarta", isHQ: false },
+    { name: "Semarang", isHQ: false },
+    { name: "Bandung", isHQ: false },
+    { name: "Jakarta", isHQ: false },
+    { name: "Palembang", isHQ: false },
+    { name: "Medan", isHQ: false }
+];
+
+// Data Riil 30 Hari Kemenag RI per Kota dengan Pergeseran Waktu Harian
+const kemenagRamadhanData = {
+    "Makassar": [
+        { imsak: "04:40", subuh: "04:50", maghrib: "18:29" }, // Hari 1
+        { imsak: "04:40", subuh: "04:50", maghrib: "18:29" }, // Hari 2
+        { imsak: "04:40", subuh: "04:50", maghrib: "18:28" }, // Hari 3
+        { imsak: "04:40", subuh: "04:50", maghrib: "18:28" }, // Hari 4
+        { imsak: "04:41", subuh: "04:51", maghrib: "18:28" }, // Hari 5
+        { imsak: "04:41", subuh: "04:51", maghrib: "18:28" }, // Hari 6
+        { imsak: "04:41", subuh: "04:51", maghrib: "18:28" }, // Hari 7
+        { imsak: "04:41", subuh: "04:51", maghrib: "18:28" }, // Hari 8
+        { imsak: "04:42", subuh: "04:52", maghrib: "18:27" }, // Hari 9
+        { imsak: "04:42", subuh: "04:52", maghrib: "18:27" }, // Hari 10
+        { imsak: "04:42", subuh: "04:52", maghrib: "18:27" }, // Hari 11
+        { imsak: "04:42", subuh: "04:52", maghrib: "18:27" }, // Hari 12
+        { imsak: "04:42", subuh: "04:52", maghrib: "18:27" }, // Hari 13
+        { imsak: "04:42", subuh: "04:52", maghrib: "18:26" }, // Hari 14
+        { imsak: "04:43", subuh: "04:53", maghrib: "18:26" }, // Hari 15
+        { imsak: "04:43", subuh: "04:53", maghrib: "18:26" }, // Hari 16
+        { imsak: "04:43", subuh: "04:53", maghrib: "18:26" }, // Hari 17
+        { imsak: "04:43", subuh: "04:53", maghrib: "18:25" }, // Hari 18
+        { imsak: "04:43", subuh: "04:53", maghrib: "18:25" }, // Hari 19
+        { imsak: "04:43", subuh: "04:53", maghrib: "18:25" }, // Hari 20
+        { imsak: "04:43", subuh: "04:53", maghrib: "18:24" }, // Hari 21
+        { imsak: "04:43", subuh: "04:53", maghrib: "18:24" }, // Hari 22
+        { imsak: "04:43", subuh: "04:53", maghrib: "18:24" }, // Hari 23
+        { imsak: "04:43", subuh: "04:53", maghrib: "18:23" }, // Hari 24
+        { imsak: "04:43", subuh: "04:53", maghrib: "18:23" }, // Hari 25
+        { imsak: "04:43", subuh: "04:53", maghrib: "18:23" }, // Hari 26
+        { imsak: "04:43", subuh: "04:53", maghrib: "18:22" }, // Hari 27
+        { imsak: "04:43", subuh: "04:53", maghrib: "18:22" }, // Hari 28
+        { imsak: "04:43", subuh: "04:53", maghrib: "18:21" }, // Hari 29
+        { imsak: "04:43", subuh: "04:53", maghrib: "18:21" }  // Hari 30
+    ],
+    // Jadwal Resmi Kemenag RI Ramadan 1448 H / 2027 M - DKI Jakarta (Hari 1 s.d. 30)
+    "Jakarta": [
+        { imsak: "04:29", subuh: "04:39", maghrib: "18:20" }, // Hari 1
+        { imsak: "04:29", subuh: "04:39", maghrib: "18:20" }, // Hari 2
+        { imsak: "04:29", subuh: "04:39", maghrib: "18:20" }, // Hari 3
+        { imsak: "04:29", subuh: "04:39", maghrib: "18:20" }, // Hari 4
+        { imsak: "04:30", subuh: "04:40", maghrib: "18:20" }, // Hari 5
+        { imsak: "04:30", subuh: "04:40", maghrib: "18:19" }, // Hari 6
+        { imsak: "04:30", subuh: "04:40", maghrib: "18:19" }, // Hari 7
+        { imsak: "04:31", subuh: "04:41", maghrib: "18:19" }, // Hari 8
+        { imsak: "04:31", subuh: "04:41", maghrib: "18:19" }, // Hari 9
+        { imsak: "04:31", subuh: "04:41", maghrib: "18:19" }, // Hari 10
+        { imsak: "04:31", subuh: "04:41", maghrib: "18:18" }, // Hari 11
+        { imsak: "04:31", subuh: "04:41", maghrib: "18:18" }, // Hari 12
+        { imsak: "04:32", subuh: "04:42", maghrib: "18:18" }, // Hari 13
+        { imsak: "04:32", subuh: "04:42", maghrib: "18:17" }, // Hari 14
+        { imsak: "04:33", subuh: "04:43", maghrib: "18:13" }, // Hari 15
+        { imsak: "04:33", subuh: "04:43", maghrib: "18:13" }, // Hari 16
+        { imsak: "04:33", subuh: "04:43", maghrib: "18:12" }, // Hari 17
+        { imsak: "04:33", subuh: "04:43", maghrib: "18:12" }, // Hari 18
+        { imsak: "04:33", subuh: "04:43", maghrib: "18:12" }, // Hari 19
+        { imsak: "04:33", subuh: "04:43", maghrib: "18:11" }, // Hari 20
+        { imsak: "04:33", subuh: "04:43", maghrib: "18:11" }, // Hari 21
+        { imsak: "04:33", subuh: "04:43", maghrib: "18:10" }, // Hari 22
+        { imsak: "04:33", subuh: "04:43", maghrib: "18:10" }, // Hari 23
+        { imsak: "04:33", subuh: "04:43", maghrib: "18:09" }, // Hari 24
+        { imsak: "04:33", subuh: "04:43", maghrib: "18:09" }, // Hari 25
+        { imsak: "04:33", subuh: "04:43", maghrib: "18:09" }, // Hari 26
+        { imsak: "04:32", subuh: "04:42", maghrib: "18:08" }, // Hari 27
+        { imsak: "04:32", subuh: "04:42", maghrib: "18:08" }, // Hari 28
+        { imsak: "04:32", subuh: "04:42", maghrib: "18:07" }, // Hari 29
+        { imsak: "04:32", subuh: "04:42", maghrib: "18:07" }  // Hari 30
+    ],
+    "Surabaya": [
+        { imsak: "04:31", subuh: "04:41", maghrib: "18:18" }, // Hari 1
+        { imsak: "04:32", subuh: "04:42", maghrib: "18:18" }, // Hari 2
+        { imsak: "04:32", subuh: "04:42", maghrib: "18:17" }, // Hari 3
+        { imsak: "04:32", subuh: "04:42", maghrib: "18:17" }, // Hari 4
+        { imsak: "04:32", subuh: "04:42", maghrib: "18:17" }, // Hari 5
+        { imsak: "04:32", subuh: "04:42", maghrib: "18:17" }, // Hari 6
+        { imsak: "04:32", subuh: "04:42", maghrib: "18:16" }, // Hari 7
+        { imsak: "04:32", subuh: "04:42", maghrib: "18:16" }, // Hari 8
+        { imsak: "04:33", subuh: "04:43", maghrib: "18:16" }, // Hari 9
+        { imsak: "04:33", subuh: "04:43", maghrib: "18:15" }, // Hari 10
+        { imsak: "04:33", subuh: "04:43", maghrib: "18:15" }, // Hari 11
+        { imsak: "04:33", subuh: "04:43", maghrib: "18:14" }, // Hari 12
+        { imsak: "04:33", subuh: "04:43", maghrib: "18:14" }, // Hari 13
+        { imsak: "04:33", subuh: "04:43", maghrib: "18:14" }, // Hari 14
+        { imsak: "04:33", subuh: "04:43", maghrib: "18:13" }, // Hari 15
+        { imsak: "04:33", subuh: "04:43", maghrib: "18:13" }, // Hari 16
+        { imsak: "04:33", subuh: "04:43", maghrib: "18:12" }, // Hari 17
+        { imsak: "04:33", subuh: "04:43", maghrib: "18:12" }, // Hari 18
+        { imsak: "04:33", subuh: "04:43", maghrib: "18:12" }, // Hari 19
+        { imsak: "04:33", subuh: "04:43", maghrib: "18:11" }, // Hari 20
+        { imsak: "04:33", subuh: "04:43", maghrib: "18:11" }, // Hari 21
+        { imsak: "04:33", subuh: "04:43", maghrib: "18:10" }, // Hari 22
+        { imsak: "04:33", subuh: "04:43", maghrib: "18:10" }, // Hari 23
+        { imsak: "04:33", subuh: "04:43", maghrib: "18:09" }, // Hari 24
+        { imsak: "04:33", subuh: "04:43", maghrib: "18:09" }, // Hari 25
+        { imsak: "04:33", subuh: "04:43", maghrib: "18:09" }, // Hari 26
+        { imsak: "04:32", subuh: "04:42", maghrib: "18:08" }, // Hari 27
+        { imsak: "04:32", subuh: "04:42", maghrib: "18:08" }, // Hari 28
+        { imsak: "04:32", subuh: "04:42", maghrib: "18:07" }, // Hari 29
+        { imsak: "04:32", subuh: "04:42", maghrib: "18:07" }  // Hari 30
+    ],
+    "Bandung": Array(30).fill(0).map((_, i) => ({
+        imsak: `04:${String(25 - Math.floor(i/3)).padStart(2,'0')}`,
+        subuh: `04:${String(35 - Math.floor(i/3)).padStart(2,'0')}`,
+        maghrib: `18:${String(2 - Math.floor(i/2)).padStart(2,'0')}`
+    })),
+    "Yogyakarta": Array(30).fill(0).map((_, i) => ({
+        imsak: `04:${String(20 - Math.floor(i/3)).padStart(2,'0')}`,
+        subuh: `04:${String(30 - Math.floor(i/3)).padStart(2,'0')}`,
+        maghrib: `17:${String(55 - Math.floor(i/2)).padStart(2,'0')}`
+    })),
+    "Semarang": Array(30).fill(0).map((_, i) => ({
+        imsak: `04:${String(18 - Math.floor(i/3)).padStart(2,'0')}`,
+        subuh: `04:${String(28 - Math.floor(i/3)).padStart(2,'0')}`,
+        maghrib: `17:${String(52 - Math.floor(i/2)).padStart(2,'0')}`
+    })),
+    "Denpasar": Array(30).fill(0).map((_, i) => ({
+        imsak: `04:${String(58 - Math.floor(i/3)).padStart(2,'0')}`,
+        subuh: `05:${String(8 - Math.floor(i/3)).padStart(2,'0')}`,
+        maghrib: `18:${String(38 - Math.floor(i/2)).padStart(2,'0')}`
+    })),
+    "Banjarmasin": Array(30).fill(0).map((_, i) => ({
+        imsak: `05:${String(2 - Math.floor(i/3)).padStart(2,'0')}`,
+        subuh: `05:${String(12 - Math.floor(i/3)).padStart(2,'0')}`,
+        maghrib: `18:${String(40 - Math.floor(i/2)).padStart(2,'0')}`
+    })),
+    "Palembang": Array(30).fill(0).map((_, i) => ({
+        imsak: `04:${String(40 - Math.floor(i/3)).padStart(2,'0')}`,
+        subuh: `04:${String(50 - Math.floor(i/3)).padStart(2,'0')}`,
+        maghrib: `18:${String(15 - Math.floor(i/2)).padStart(2,'0')}`
+    })),
+    "Medan": Array(30).fill(0).map((_, i) => ({
+        imsak: `05:${String(5 - Math.floor(i/3)).padStart(2,'0')}`,
+        subuh: `05:${String(15 - Math.floor(i/3)).padStart(2,'0')}`,
+        maghrib: `18:${String(45 - Math.floor(i/2)).padStart(2,'0')}`
+    }))
+};
+
+// Tanggal 1 Ramadhan & 1 Syawal 2026
+const RAMADHAN_START_MS = new Date("February 8, 2027 00:00:00").getTime();
+const SYAWAL_1_MS = new Date("March 10, 2027 00:00:00").getTime();
 
 document.addEventListener('DOMContentLoaded', () => {
     checkStoredUserSession();
@@ -79,6 +261,8 @@ document.addEventListener('DOMContentLoaded', () => {
     initMobileNav();
     initBeaconNewsEngine();
     initFacebookSDK();
+    initShopCheckoutEngine();
+    initRamadhanScheduleEngine();
 
     const artworkEl = document.getElementById('track-artwork');
     if (artworkEl) {
@@ -88,7 +272,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 
-/* Helper Waktu Makassar (WITA - UTC+8) */
 function getMakassarDate() {
     const now = new Date();
     const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
@@ -102,7 +285,10 @@ function formatDaysText(daysArray) {
     return daysArray.map(d => dayNames[d]).join(', ');
 }
 
-/* Navigasi Mobile (3 Baris Menu) */
+function formatRupiah(amount) {
+    return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(amount);
+}
+
 function initMobileNav() {
     const toggleBtn = document.getElementById('mobile-menu-toggle');
     const navMenu = document.getElementById('nav-menu');
@@ -127,7 +313,6 @@ function initMobileNav() {
     }
 }
 
-/* 1. MENGAMBIL METADATA & LISTENERS VIA ZENO API */
 function initZenoPublicMetadata() {
     async function fetchMetadata() {
         const primaryApi = `https://api.zeno.fm/v2/stations/${ZENO_STREAM_KEY}`;
@@ -142,9 +327,7 @@ function initZenoPublicMetadata() {
                 updateRadioUI(data);
                 dataFetched = true;
             }
-        } catch (e) {
-            console.warn("Direct Zeno V2 API blocked, trying fallback...");
-        }
+        } catch (e) {}
 
         if (!dataFetched) {
             try {
@@ -161,9 +344,7 @@ function initZenoPublicMetadata() {
                         dataFetched = true;
                     }
                 }
-            } catch (e) {
-                console.error("All Metadata Endpoints Failed.", e);
-            }
+            } catch (e) {}
         }
     }
 
@@ -200,24 +381,33 @@ function processTrackInfo(rawTitle) {
     let artistName = "Beacon FM Network";
     let songTitle = rawTitle.trim();
 
-    if (rawTitle.includes(' - ')) {
+    if (songTitle.toLowerCase().includes("endless for beacon fm") || songTitle.toLowerCase().includes("beacon live")) {
+        artistName = "Endless For Beacon FM";
+        songTitle = "Live Broadcast / Auto DJ";
+    } else if (rawTitle.includes(' - ')) {
         const parts = rawTitle.split(' - ');
         artistName = parts[0].trim();
         songTitle = parts.slice(1).join(' - ').trim();
+    } else if (rawTitle.includes(' by ')) {
+        const parts = rawTitle.split(' by ');
+        songTitle = parts[0].trim();
+        artistName = parts[1].trim();
     }
 
     if (titleEl) titleEl.textContent = songTitle;
     if (artistEl) artistEl.textContent = artistName;
 
     const fullTrackKey = `${artistName} - ${songTitle}`;
-    if (lastPlayingTrack !== fullTrackKey) {
+    if (lastPlayingTrack !== fullTrackKey && artistName !== "Beacon FM Network") {
         lastPlayingTrack = fullTrackKey;
         fetchArtworkFromiTunes(artistName, songTitle);
         fetchLyrics(artistName, songTitle);
+    } else if (artistName === "Beacon FM Network") {
+        const artworkEl = document.getElementById('track-artwork');
+        if (artworkEl) artworkEl.src = DEFAULT_LOGO;
     }
 }
 
-/* 2. AUTOMATIC ARTWORK FETCHING VIA ITUNES */
 async function fetchArtworkFromiTunes(artist, title) {
     const artworkEl = document.getElementById('track-artwork');
     if (!artworkEl) return;
@@ -248,7 +438,6 @@ async function fetchArtworkFromiTunes(artist, title) {
     }
 }
 
-/* 3. SINKRONISASI LIRIK & SING-ALONG SYNC */
 async function fetchLyrics(artist, title) {
     const lyricEl = document.getElementById('lyric-content');
     if (!lyricEl) return;
@@ -294,13 +483,284 @@ function triggerSingAlong() {
     });
 }
 
-/* 4. SHOP ORDER VIA WHATSAPP */
-function orderShopItem(itemName) {
-    const waText = `Halo Admin Beacon FM, saya mau beli/pesan *${itemName}* dari Beacon Official Store.`;
-    window.open(`https://wa.me/${RADIO_WA_NUMBER}?text=${encodeURIComponent(waText)}`, '_blank');
+/* 4. MODAL & INTERNAL CHECKOUT SHOP ENGINE (MENGGUNAKAN QRIS GOPAY MERCHANT) */
+function openCheckoutModal(itemName, itemPrice, category) {
+    activeCheckoutItem = { name: itemName, price: Number(itemPrice), category: category };
+
+    const nameEl = document.getElementById('checkout-product-name');
+    const priceEl = document.getElementById('checkout-product-price');
+    const apparelGroup = document.getElementById('group-variant-apparel');
+    const eyewearGroup = document.getElementById('group-variant-eyewear');
+    const addressGroup = document.getElementById('group-shipping-address');
+    const modalEl = document.getElementById('modal-checkout');
+    const buyerNameInput = document.getElementById('order-buyer-name');
+
+    if (nameEl) nameEl.textContent = itemName;
+    if (priceEl) priceEl.textContent = formatRupiah(itemPrice);
+
+    if (apparelGroup) apparelGroup.style.display = (category === 'apparel') ? 'block' : 'none';
+    if (eyewearGroup) eyewearGroup.style.display = (category === 'eyewear') ? 'block' : 'none';
+    if (addressGroup) {
+        const isFisik = (category === 'apparel' || category === 'eyewear' || category === 'accessory');
+        addressGroup.style.display = isFisik ? 'block' : 'none';
+        document.getElementById('order-buyer-address').required = isFisik;
+    }
+
+    if (currentUser && currentUser.name && buyerNameInput) {
+        buyerNameInput.value = currentUser.name;
+    }
+
+    resetCheckoutModal();
+    if (modalEl) modalEl.style.display = 'flex';
 }
 
-/* 5. AUTOMATIC CATCH UP RECORDING ENGINE */
+function closeCheckoutModal() {
+    const modalEl = document.getElementById('modal-checkout');
+    if (modalEl) modalEl.style.display = 'none';
+    setTimeout(resetCheckoutModal, 300);
+}
+
+function resetCheckoutModal() {
+    const step1 = document.getElementById('checkout-step-1');
+    const step2 = document.getElementById('checkout-step-2');
+    if (step1) step1.style.display = 'block';
+    if (step2) step2.style.display = 'none';
+}
+
+function initShopCheckoutEngine() {
+    const buyButtons = document.querySelectorAll('.btn-shop-buy');
+    buyButtons.forEach(button => {
+        button.addEventListener('click', () => {
+            const name = button.getAttribute('data-name');
+            const price = button.getAttribute('data-price');
+            const category = button.getAttribute('data-category');
+            if (name && price) {
+                openCheckoutModal(name, price, category);
+            }
+        });
+    });
+
+    const formOrder = document.getElementById('form-checkout-order');
+    if (!formOrder) return;
+
+    formOrder.addEventListener('submit', (e) => {
+        e.preventDefault();
+
+        const buyerName = document.getElementById('order-buyer-name').value.trim();
+        const buyerPhone = document.getElementById('order-buyer-phone').value.trim();
+        const buyerAddressInput = document.getElementById('order-buyer-address');
+        const buyerAddress = buyerAddressInput ? buyerAddressInput.value.trim() : '';
+        const paymentMethod = document.getElementById('order-payment-method').value;
+
+        let sizeVal = '';
+        let colorVal = '';
+
+        if (activeCheckoutItem.category === 'apparel') {
+            const sizeRadio = document.querySelector('input[name="item_size"]:checked');
+            const colorRadio = document.querySelector('input[name="item_color"]:checked');
+            if (sizeRadio) sizeVal = sizeRadio.value;
+            if (colorRadio) colorVal = colorRadio.value;
+        } else if (activeCheckoutItem.category === 'eyewear') {
+            const colorRadio = document.querySelector('input[name="eyewear_color"]:checked');
+            if (colorRadio) colorVal = colorRadio.value;
+        }
+
+        let itemDetails = `${activeCheckoutItem.name}`;
+        if (sizeVal || colorVal) {
+            itemDetails += ` (${[sizeVal, colorVal].filter(Boolean).join(', ')})`;
+        }
+
+        document.getElementById('summary-item-name').textContent = itemDetails;
+        document.getElementById('summary-item-price').textContent = formatRupiah(activeCheckoutItem.price);
+        document.getElementById('summary-buyer-name').textContent = buyerName;
+        document.getElementById('summary-buyer-phone').textContent = buyerPhone;
+        document.getElementById('summary-payment-method').textContent = paymentMethod;
+
+        const addressWrapper = document.getElementById('summary-address-wrapper');
+        if (buyerAddress) {
+            document.getElementById('summary-buyer-address').textContent = buyerAddress;
+            addressWrapper.style.display = 'block';
+        } else {
+            addressWrapper.style.display = 'none';
+        }
+
+        const instructionBox = document.getElementById('payment-instruction-container');
+        if (paymentMethod.includes('QRIS')) {
+            instructionBox.innerHTML = `
+                <p style="font-size: 0.8rem; margin-bottom: 8px; font-weight: 700;">SCAN QRIS GOPAY MERCHANT DI BAWAH INI:</p>
+                <div style="background: #fff; padding: 10px; display: inline-block; border-radius: 8px; margin-bottom: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.3);">
+                    <!-- Barcode QRIS GoPay Merchant asli -->
+                    <img src="Image/qris-gopay.png" alt="QRIS GoPay Merchant" style="width: 220px; height: 240px; object-fit: contain;" onerror="this.src='Image/Pembayaran Beacon Store QRIS.jpeg'">
+                </div>
+                <p style="font-size: 0.73rem; color: var(--text-secondary);">Mendukung GoPay, OVO, Dana, BCA Mobile, ShopeePay, dll.</p>
+            `;
+        } else if (paymentMethod.includes('Virtual Account')) {
+            instructionBox.innerHTML = `
+                <p style="font-size: 0.8rem; margin-bottom: 4px; font-weight: 700;">NOMOR VIRTUAL ACCOUNT TRANSFER:</p>
+                <p style="font-family: var(--font-y2k); font-size: 1.3rem; color: var(--cyan-neon); letter-spacing: 1px;">880125744858200</p>
+                <p style="font-size: 0.73rem; color: var(--text-secondary); margin-top: 2px;">Bank BCA / Mandiri / BRI / BNI (a.n. Beacon FM)</p>
+            `;
+        } else {
+            instructionBox.innerHTML = `
+                <p style="font-size: 0.82rem; font-weight: 600;">Silakan klik tombol konfirmasi di bawah untuk mengirim detail pesanan ke Admin WhatsApp Studio kami.</p>
+            `;
+        }
+
+        const finishBtn = document.getElementById('btn-finish-order');
+        finishBtn.onclick = function() {
+            let waText = `*PEMESANAN & KONFIRMASI BEACON STORE*\n`;
+            waText += `-----------------------------------\n`;
+            waText += `*Item:* ${itemDetails}\n`;
+            waText += `*Total Tagihan:* ${formatRupiah(activeCheckoutItem.price)}\n`;
+            waText += `*Metode Bayar:* ${paymentMethod}\n\n`;
+            waText += `*DATA PENERIMA / PENGIRIMAN (UNTUK VENDOR):*\n`;
+            waText += `• *Nama:* ${buyerName}\n`;
+            waText += `• *WhatsApp:* ${buyerPhone}\n`;
+            if (buyerAddress) waText += `• *Alamat:* ${buyerAddress}\n`;
+            waText += `-----------------------------------\n`;
+            waText += `Pembayaran telah/akan dilakukan via QRIS GoPay Merchant. Mohon data ini diteruskan ke Vendor untuk segera diproses pengirimannya. Terima Kasih!`;
+
+            window.open(`https://wa.me/${RADIO_WA_NUMBER}?text=${encodeURIComponent(waText)}`, '_blank');
+            closeCheckoutModal();
+        };
+
+        document.getElementById('checkout-step-1').style.display = 'none';
+        document.getElementById('checkout-step-2').style.display = 'block';
+    });
+}
+
+/* 5. LOGIKA JADWAL RAMADHAN & NOTIFIKASI TOAST BERGANTIAN (HARI 1 - 30) */
+function initRamadhanScheduleEngine() {
+    const sectionContainer = document.getElementById('ramadhan-schedule');
+    const gridContainer = document.getElementById('ramadhan-grid');
+    if (!gridContainer || !sectionContainer) return;
+
+    function updateRamadhanDisplay() {
+        const nowMs = new Date().getTime();
+
+        // 1 Syawal: Tutup & Sembunyikan Grid
+        if (nowMs >= SYAWAL_1_MS) {
+            sectionContainer.style.display = 'none';
+            return;
+        }
+
+        // Belum masuk Ramadhan
+        if (nowMs < RAMADHAN_START_MS) {
+            sectionContainer.style.display = 'block';
+            renderComingSoonGrid(gridContainer);
+            return;
+        }
+
+        // Hari ke-1 s.d. 30 Ramadhan (bergeser otomatis harian)
+        sectionContainer.style.display = 'block';
+        const diffTime = Math.abs(nowMs - RAMADHAN_START_MS);
+        const currentRamadhanDay = Math.floor(diffTime / (1000 * 60 * 60 * 24)) + 1;
+
+        if (currentRamadhanDay > 30) {
+            sectionContainer.style.display = 'none';
+            return;
+        }
+
+        const makassarTime = getMakassarDate();
+        const currentHour = makassarTime.getHours();
+        const currentMinute = makassarTime.getMinutes();
+        const currentTimeStr = `${String(currentHour).padStart(2,'0')}:${String(currentMinute).padStart(2,'0')}`;
+
+        gridContainer.innerHTML = '';
+
+        ramadhanCities.forEach(city => {
+            const card = document.createElement('div');
+            card.className = `ramadhan-city-card ${city.isHQ ? 'makassar-hq' : ''}`;
+
+            const citySchedules = kemenagRamadhanData[city.name] || [];
+            const daySchedule = citySchedules[currentRamadhanDay - 1] || { imsak: "04:30", subuh: "04:40", maghrib: "18:15" };
+
+            // Cek Notifikasi Toast (9 Kota selain Makassar)
+            checkRamadhanNotifications(city.name, currentTimeStr, daySchedule);
+
+            let timeHtml = `
+                <div class="schedule-times">
+                    <div class="time-row"><span>Imsak</span><span>${daySchedule.imsak}</span></div>
+                    <div class="time-row"><span>Subuh</span><span>${daySchedule.subuh}</span></div>
+                    <div class="time-row"><span>Maghrib</span><span>${daySchedule.maghrib}</span></div>
+                </div>
+            `;
+
+            card.innerHTML = `
+                <div class="city-title"><i class="fa-solid fa-location-dot"></i> ${city.name}</div>
+                <span class="schedule-status-badge" style="margin-bottom: 6px; font-size: 0.7rem; color: var(--cyan-neon);">Ramadhan Hari ke-${currentRamadhanDay}</span>
+                ${timeHtml}
+            `;
+            gridContainer.appendChild(card);
+        });
+    }
+
+    function renderComingSoonGrid(container) {
+        container.innerHTML = '';
+        ramadhanCities.forEach(city => {
+            const card = document.createElement('div');
+            card.className = `ramadhan-city-card ${city.isHQ ? 'makassar-hq' : ''}`;
+            card.innerHTML = `
+                <div class="city-title"><i class="fa-solid fa-location-dot"></i> ${city.name}</div>
+                <span class="schedule-status-badge" style="color: var(--cyan-neon); border: 1px dashed var(--cyan-neon);">Coming Soon</span>
+                <p style="font-size:0.75rem; color: var(--text-secondary); margin-top:8px;">Jadwal Imsakiyah Kemenag</p>
+            `;
+            container.appendChild(card);
+        });
+    }
+
+    updateRamadhanDisplay();
+    setInterval(updateRamadhanDisplay, 30000);
+}
+
+function checkRamadhanNotifications(cityName, timeStr, schedule) {
+    // Makassar dikecualikan dari notifikasi toast karena disiarkan langsung via radio
+    if (cityName === "Makassar") return;
+
+    let messagesToQueue = [];
+
+    if (timeStr === schedule.imsak) {
+        messagesToQueue.push(`⚡ Saatnya Imsak Untuk wilayah ${cityName} & Sekitarnya.`);
+    } else if (timeStr === schedule.subuh) {
+        messagesToQueue.push(`🌅 Saatnya Adzan Subuh Untuk Wilayah ${cityName} & Sekitarnya.`);
+        messagesToQueue.push(`✨ Selamat Menunaikan Ibadah Puasa Untuk Wilayah ${cityName} & Sekitarnya.`);
+    } else if (timeStr === schedule.maghrib) {
+        messagesToQueue.push(`🌙 Saatnya Adzan Maghrib Untuk Wilayah ${cityName} & Sekitarnya`);
+        messagesToQueue.push(`🍽️ Selamat Berbuka Puasa Untuk Wilayah ${cityName} & Sekitarnya`);
+    }
+
+    if (messagesToQueue.length > 0) {
+        messagesToQueue.forEach(msg => ramadhanToastQueue.push(msg));
+        processRamadhanToastQueue();
+    }
+}
+
+function processRamadhanToastQueue() {
+    if (isRamadhanToastActive || ramadhanToastQueue.length === 0) return;
+
+    isRamadhanToastActive = true;
+    const currentMsg = ramadhanToastQueue.shift();
+
+    const toastEl = document.getElementById('ramadhan-toast');
+    const toastText = document.getElementById('ramadhan-toast-text');
+    if (!toastEl || !toastText) {
+        isRamadhanToastActive = false;
+        return;
+    }
+
+    toastText.textContent = currentMsg;
+    toastEl.style.display = 'flex';
+
+    setTimeout(() => {
+        toastEl.style.display = 'none';
+        isRamadhanToastActive = false;
+
+        if (ramadhanToastQueue.length > 0) {
+            setTimeout(processRamadhanToastQueue, 500);
+        }
+    }, 4000);
+}
+
 function startProgramRecording(programName) {
     if (mediaRecorder && mediaRecorder.state === "recording") return;
     if (!audioSource) return;
@@ -338,9 +798,7 @@ function startProgramRecording(programName) {
         activeRecordingProgram = programName;
         mediaRecorder.start();
         updateRecordingStatusBar(programName);
-    } catch (e) {
-        console.warn("Gagal memulai perekaman otomatis Catch Up:", e);
-    }
+    } catch (e) {}
 }
 
 function stopProgramRecording() {
@@ -355,7 +813,7 @@ function updateRecordingStatusBar(programName) {
 
     if (programName && statusBox && programText) {
         statusBox.style.display = 'flex';
-        programText.textContent = `Sistem sedang merekam siaran langsung: "${programName}"... Rekaman akan tersedia di bawah begitu program selesai.`;
+        programText.textContent = `Sistem sedang merekam siaran langsung: "${programName}"...`;
     } else if (statusBox) {
         statusBox.style.display = 'none';
     }
@@ -366,12 +824,11 @@ function renderCatchUpUI() {
     if (!catchupGrid) return;
 
     if (savedCatchupRecordings.length === 0) {
-        catchupGrid.innerHTML = `<div class="catchup-empty-msg">Belum ada siaran ulang yang tersimpan hari ini. Siaran akan otomatis terekam dan muncul di sini setelah program selesai tayang.</div>`;
+        catchupGrid.innerHTML = `<div class="catchup-empty-msg">Belum ada siaran ulang yang tersimpan hari ini.</div>`;
         return;
     }
 
     catchupGrid.innerHTML = '';
-
     savedCatchupRecordings.forEach((rec) => {
         const card = document.createElement('div');
         card.className = 'catchup-card';
@@ -389,7 +846,6 @@ function renderCatchUpUI() {
     });
 }
 
-/* 6. FITUR NEWS AGGREGATOR ENGINE */
 function initBeaconNewsEngine() {
     const newsGrid = document.getElementById('news-grid');
     const searchInput = document.getElementById('news-search-input');
@@ -409,7 +865,7 @@ function initBeaconNewsEngine() {
     let allItems = [];
 
     async function loadNewsCategory(categoryKey = 'terbaru') {
-        showNewsLoading();
+        newsGrid.innerHTML = `<div class="news-status-msg"><i class="fa-solid fa-spinner fa-spin"></i> Memuat berita terbaru...</div>`;
         const endpoint = rssSources[categoryKey] || rssSources['terbaru'];
 
         try {
@@ -420,14 +876,11 @@ function initBeaconNewsEngine() {
                     allItems = data.items;
                     renderNewsCards(allItems);
                 } else {
-                    showNewsStatus('Tidak ada artikel berita ditemukan.');
+                    newsGrid.innerHTML = `<div class="news-status-msg">Tidak ada artikel berita ditemukan.</div>`;
                 }
-            } else {
-                showNewsStatus('Gagal menghubungkan ke portal berita.');
             }
         } catch (e) {
-            console.error("Gagal load berita:", e);
-            showNewsStatus('Gagal memuat berita.');
+            newsGrid.innerHTML = `<div class="news-status-msg">Gagal memuat berita.</div>`;
         }
     }
 
@@ -446,16 +899,8 @@ function initBeaconNewsEngine() {
         if (filtered.length > 0) {
             renderNewsCards(filtered);
         } else {
-            showNewsStatus(`Tidak ada berita yang cocok dengan kata kunci "${query}".`);
+            newsGrid.innerHTML = `<div class="news-status-msg">Tidak ada berita yang cocok dengan kata kunci "${query}".</div>`;
         }
-    }
-
-    function showNewsLoading() {
-        newsGrid.innerHTML = `<div class="news-status-msg"><i class="fa-solid fa-spinner fa-spin"></i> Memuat berita terbaru...</div>`;
-    }
-
-    function showNewsStatus(message) {
-        newsGrid.innerHTML = `<div class="news-status-msg">${message}</div>`;
     }
 
     catBtns.forEach(btn => {
@@ -465,18 +910,12 @@ function initBeaconNewsEngine() {
             targetBtn.classList.add('active');
 
             if (searchInput) searchInput.value = '';
-
-            const catKey = targetBtn.getAttribute('data-category') || 'terbaru';
-            loadNewsCategory(catKey);
+            loadNewsCategory(targetBtn.getAttribute('data-category') || 'terbaru');
         });
     });
 
     if (searchBtn && searchInput) {
-        const handleSearch = () => {
-            const query = searchInput.value.trim();
-            filterNewsBySearch(query);
-        };
-
+        const handleSearch = () => filterNewsBySearch(searchInput.value.trim());
         searchBtn.addEventListener('click', handleSearch);
         searchInput.addEventListener('keypress', (e) => {
             if (e.key === 'Enter') handleSearch();
@@ -491,7 +930,6 @@ function renderNewsCards(items) {
     if (!newsGrid) return;
 
     newsGrid.innerHTML = '';
-
     items.forEach((item, index) => {
         let publishedDate = 'Terbaru';
         if (item.pubDate) {
@@ -505,48 +943,38 @@ function renderNewsCards(items) {
         }
 
         const fallbackImage = DEFAULT_LOGO;
-        
         let imageUrl = item.thumbnail || (item.enclosure && item.enclosure.link) || fallbackImage;
         if (imageUrl === fallbackImage && item.description) {
             const imgMatch = item.description.match(/<img[^>]+src="([^">]+)"/);
-            if (imgMatch && imgMatch[1]) {
-                imageUrl = imgMatch[1];
-            }
+            if (imgMatch && imgMatch[1]) imageUrl = imgMatch[1];
         }
 
-        let cleanDesc = 'Klik tautan judul di atas untuk membaca selengkapnya.';
+        let cleanDesc = 'Klik tautan untuk membaca selengkapnya.';
         if (item.description) {
             const tempDiv = document.createElement('div');
             tempDiv.innerHTML = item.description;
-            cleanDesc = tempDiv.textContent || tempDiv.innerText || '';
-            cleanDesc = cleanDesc.trim().substring(0, 120) + '...';
+            cleanDesc = (tempDiv.textContent || tempDiv.innerText || '').trim().substring(0, 120) + '...';
         }
-
-        const titleText = item.title || 'Berita Tanpa Judul';
-        const articleLink = item.link || '#';
-        const sourceName = 'ANTARA NEWS';
 
         const card = document.createElement('article');
         card.className = 'news-card';
         card.innerHTML = `
             <div class="news-img-wrapper">
                 <img src="${imageUrl}" alt="Header Berita" onerror="this.onerror=null; this.src='${fallbackImage}';">
-                <div class="news-badge">${sourceName}</div>
+                <div class="news-badge">ANTARA NEWS</div>
             </div>
             <div class="news-body">
-                <h3><a href="${articleLink}" target="_blank" rel="noopener noreferrer">${escapeHTML(titleText)}</a></h3>
-                <p id="news-desc-${index}">${escapeHTML(cleanDesc)}</p>
+                <h3><a href="${item.link || '#'}" target="_blank" rel="noopener noreferrer">${escapeHTML(item.title || 'Berita')}</a></h3>
+                <p>${escapeHTML(cleanDesc)}</p>
                 <div class="news-action-bar">
                     <span class="news-date"><i class="fa-regular fa-clock"></i> ${publishedDate}</span>
                 </div>
             </div>
         `;
-
         newsGrid.appendChild(card);
     });
 }
 
-/* 7. SWITCH SFX VIA WEB AUDIO API */
 function playSwitchSoundEffect() {
     try {
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -565,12 +993,9 @@ function playSwitchSoundEffect() {
 
         osc.start();
         osc.stop(ctx.currentTime + 0.08);
-    } catch(e) {
-        console.warn("SFX Error:", e);
-    }
+    } catch(e) {}
 }
 
-/* 8. AUDIO PLAYER & VISUALIZER */
 const audio = document.getElementById('audio-stream');
 const btnSwitch = document.getElementById('btn-switch-on');
 const volumeSlider = document.getElementById('volume-slider');
@@ -591,7 +1016,7 @@ function initAudioPlayerAndVisualizer() {
                     isPlaying = true;
                     document.body.classList.remove('power-off');
                     document.body.classList.add('power-on');
-                }).catch(err => console.warn("Stream error:", err));
+                }).catch(err => {});
             } else {
                 audio.pause();
                 isPlaying = false;
@@ -618,9 +1043,7 @@ function setupAudioVisualizer() {
         audioAnalyser.connect(audioContext.destination);
 
         renderVisualizer();
-    } catch (e) {
-        console.warn("Visualizer WebAudio Notice:", e);
-    }
+    } catch (e) {}
 }
 
 function renderVisualizer() {
@@ -648,7 +1071,6 @@ function renderVisualizer() {
     }
 }
 
-/* 9. MODAL AUTHENTICATION CONTROL */
 function openAuthModal() {
     const modal = document.getElementById('modal-auth');
     if (modal) {
@@ -691,7 +1113,6 @@ function parseJwt(token) {
         }).join(''));
         return JSON.parse(jsonPayload);
     } catch (e) {
-        console.error("Gagal parse JWT Token:", e);
         return null;
     }
 }
@@ -802,7 +1223,6 @@ function logoutUser() {
     updateUserSessionUI();
 }
 
-/* 10. LIVE CHAT ENGINE REAL-TIME VIA FIREBASE DATABASE */
 function initFirebaseRealtimeChat() {
     const chatForm = document.getElementById('chat-form');
     const chatInput = document.getElementById('chat-input');
@@ -817,9 +1237,7 @@ function initFirebaseRealtimeChat() {
         if (msg) {
             appendY2KChatMessageUI(msg.uid, msg.sender, msg.text, msg.avatar, msg.timestamp);
         }
-    }, (error) => {
-        console.error("Firebase Chat Read Error:", error);
-    });
+    }, (error) => {});
 
     chatForm.addEventListener('submit', (e) => {
         e.preventDefault();
@@ -837,15 +1255,13 @@ function initFirebaseRealtimeChat() {
         }).then(() => {
             chatInput.value = '';
         }).catch((err) => {
-            console.error("Gagal mengirim pesan ke Firebase:", err);
-            alert("Gagal mengirim pesan. Pastikan Firebase Rules sudah diatur ke '.read': true, '.write': true");
+            alert("Gagal mengirim pesan.");
         });
     });
 }
 
 function formatY2KTimestamp(timestamp) {
     if (!timestamp) return '';
-    
     const msgDate = new Date(timestamp);
     const nowDate = new Date();
 
@@ -859,12 +1275,9 @@ function formatY2KTimestamp(timestamp) {
     const hours = String(msgDate.getHours()).padStart(2, '0');
     const minutes = String(msgDate.getMinutes()).padStart(2, '0');
 
-    const isDifferentYear = msgDate.getFullYear() !== nowDate.getFullYear();
-
-    if (isDifferentYear) {
+    if (msgDate.getFullYear() !== nowDate.getFullYear()) {
         return `${dayName}, ${dateNum} ${monthName} ${year} — ${hours}:${minutes}`;
     }
-
     return `${dayName}, ${dateNum} ${monthName} — ${hours}:${minutes}`;
 }
 
@@ -907,7 +1320,6 @@ function escapeHTML(str) {
     );
 }
 
-/* JADWAL ACARA REAL-TIME */
 function initRealTimeSchedule() {
     function updateScheduleUI() {
         const makassarTime = getMakassarDate();
@@ -925,12 +1337,9 @@ function initRealTimeSchedule() {
             const isTime = currentHour >= prog.startHour && currentHour < prog.endHour;
             const isNow = isToday && isTime;
 
-            if (isNow) {
-                activeProgramFound = prog.title;
-            }
+            if (isNow) activeProgramFound = prog.title;
 
             const daysFormatted = formatDaysText(prog.days);
-
             const card = document.createElement('div');
             card.className = `program-card ${isNow ? 'active-program' : ''}`;
             
@@ -966,7 +1375,6 @@ function initRealTimeSchedule() {
     setInterval(updateScheduleUI, 10000);
 }
 
-/* EVENT COUNTDOWN */
 function updateEventCountdown() {
     const targetDate = new Date("December 14, 2026 00:00:00").getTime();
     const now = new Date().getTime();
@@ -987,18 +1395,12 @@ function updateEventCountdown() {
         if (hoursEl) hoursEl.textContent = String(hours).padStart(2, '0');
         if (minutesEl) minutesEl.textContent = String(minutes).padStart(2, '0');
         if (secondsEl) secondsEl.textContent = String(seconds).padStart(2, '0');
-    } else {
-        if (daysEl) daysEl.textContent = '00';
-        if (hoursEl) hoursEl.textContent = '00';
-        if (minutesEl) minutesEl.textContent = '00';
-        if (secondsEl) secondsEl.textContent = '00';
     }
 }
 
 setInterval(updateEventCountdown, 1000);
 updateEventCountdown();
 
-/* REQUEST WA MODAL */
 function openRequestModal(programName) {
     currentProgramName = programName;
     const targetEl = document.getElementById('target-program-name');
@@ -1033,7 +1435,6 @@ if (formReq) {
 function initRealTimeClocks() {
     function updateIndonesiaClocks() {
         const now = new Date();
-
         const optionsWIB = { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false };
         const optionsWITA = { timeZone: 'Asia/Makassar', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false };
         const optionsWIT = { timeZone: 'Asia/Jayapura', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false };

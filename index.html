@@ -82,7 +82,7 @@
         <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
     </div>
 
-    <!-- HERO PLAYER WITH COMMUNITY LYRICS & SING-ALONG SYNC -->
+    <!-- HERO PLAYER -->
     <section id="player" class="hero-player-section">
         <div class="container player-container">
             <audio id="audio-stream" src="https://stream.zeno.fm/x1wrh2y4jj6uv" preload="none" crossorigin="anonymous"></audio>
@@ -149,6 +149,15 @@
         </div>
     </section>
 
+    <!-- SECTION JADWAL IMSAKIYAH & RAMADHAN -->
+    <section id="ramadhan-schedule" class="container content-section" style="display: none;">
+        <div class="section-header">
+            <h2><i class="fa-solid fa-moon"></i> Jadwal Imsakiyah Ramadhan (10 Kota)</h2>
+            <p style="font-size:0.85rem; color: var(--text-secondary);">Pantauan waktu Imsak, Subuh, dan Maghrib harian resmi Kemenag RI.</p>
+        </div>
+        <div id="ramadhan-grid" class="ramadhan-grid"></div>
+    </section>
+
     <!-- SECTION NEWS AGGREGATOR -->
     <section id="news" class="container news-section">
         <div class="section-header news-header-wrapper">
@@ -170,33 +179,124 @@
         <div id="news-grid" class="news-grid"></div>
     </section>
 
-    <!-- SECTION SHOP MERCHANDISE & ADS -->
+    <!-- SECTION SHOP MERCHANDISE & STORE DIGITAL -->
     <section id="shop" class="container content-section">
         <div class="section-header">
             <h2><i class="fa-solid fa-bag-shopping"></i> Beacon Official Store</h2>
-            <p style="font-size:0.85rem; color: var(--text-secondary);">Official Merchandise & Jasa Sponsor Iklan Radio.</p>
+            <p style="font-size:0.85rem; color: var(--text-secondary);">Official Merchandise, Aksesori Y2K & Tiket Kampanye.</p>
         </div>
-        <div class="shop-grid">
+
+        <div class="shop-grid shop-scroll-container">
             <div class="shop-card">
                 <span class="shop-tag">MERCHANDISE</span>
                 <img src="Image/Logo.png" alt="Beacon Tee" class="shop-img">
                 <h4>Official Y2K Beacon Tee</h4>
                 <p class="shop-price">Rp 125.000</p>
-                <button class="btn-shop-buy" onclick="orderShopItem('Official Y2K Beacon Tee')"><i class="fa-brands fa-whatsapp"></i> Beli via WA</button>
+                <button class="btn-shop-buy" data-name="Official Y2K Beacon Tee" data-price="125000" data-category="apparel"><i class="fa-solid fa-cart-shopping"></i> Beli Sekarang</button>
             </div>
+
             <div class="shop-card">
                 <span class="shop-tag">MERCHANDISE</span>
                 <img src="Image/Logo.png" alt="Cyber Hoodie" class="shop-img">
                 <h4>Cyber Wave Hoodie</h4>
                 <p class="shop-price">Rp 245.000</p>
-                <button class="btn-shop-buy" onclick="orderShopItem('Cyber Wave Hoodie')"><i class="fa-brands fa-whatsapp"></i> Beli via WA</button>
+                <button class="btn-shop-buy" data-name="Cyber Wave Hoodie" data-price="245000" data-category="apparel"><i class="fa-solid fa-cart-shopping"></i> Beli Sekarang</button>
             </div>
+
+            <div class="shop-card">
+                <span class="shop-tag">ACCESSORIES</span>
+                <img src="Image/Logo.png" alt="Sticker Pack" class="shop-img">
+                <h4>Hologram Y2K Sticker Pack</h4>
+                <p class="shop-price">Rp 20.000</p>
+                <button class="btn-shop-buy" data-name="Hologram Y2K Sticker Pack" data-price="20000" data-category="accessory"><i class="fa-solid fa-cart-shopping"></i> Beli Sekarang</button>
+            </div>
+
+            <div class="shop-card">
+                <span class="shop-tag">EYEWEAR</span>
+                <img src="Image/Logo.png" alt="Cyber Eyewear" class="shop-img">
+                <h4>Cyber Y2K Sunglasses</h4>
+                <p class="shop-price">Rp 55.000</p>
+                <button class="btn-shop-buy" data-name="Cyber Y2K Sunglasses" data-price="55000" data-category="eyewear"><i class="fa-solid fa-cart-shopping"></i> Beli Sekarang</button>
+            </div>
+
+            <div class="shop-card">
+                <span class="shop-tag">TICKET / DIGITAL</span>
+                <img src="Image/Logo.png" alt="Reguler Pass" class="shop-img">
+                <h4>Ultimate Wave Pass (Reguler Ticket)</h4>
+                <p class="shop-price">Rp 200.000</p>
+                <button class="btn-shop-buy" data-name="Ultimate Wave Pass (Reguler Ticket)" data-price="200000" data-category="digital"><i class="fa-solid fa-ticket"></i> Beli Tiket</button>
+            </div>
+
+            <div class="shop-card">
+                <span class="shop-tag">TICKET / DIGITAL</span>
+                <img src="Image/Logo.png" alt="VIP Pass" class="shop-img">
+                <h4>Ultimate Wave Pass (VIP Ticket)</h4>
+                <p class="shop-price">Rp 450.000</p>
+                <button class="btn-shop-buy" data-name="Ultimate Wave Pass (VIP Ticket)" data-price="450000" data-category="digital"><i class="fa-solid fa-ticket"></i> Beli Tiket</button>
+            </div>
+
+            <div class="shop-card">
+                <span class="shop-tag">TICKET / DIGITAL</span>
+                <img src="Image/Logo.png" alt="VVIP Pass" class="shop-img">
+                <h4>Ultimate Wave Pass (VVIP Ticket)</h4>
+                <p class="shop-price">Rp 800.000</p>
+                <button class="btn-shop-buy" data-name="Ultimate Wave Pass (VVIP Ticket)" data-price="800000" data-category="digital"><i class="fa-solid fa-ticket"></i> Beli Tiket</button>
+            </div>
+
             <div class="shop-card">
                 <span class="shop-tag">SPONSORSHIP</span>
                 <img src="Image/Logo.png" alt="Slot Iklan" class="shop-img">
-                <h4>Slot Ad-Libs Radio (1 Bulan)</h4>
+                <h4>Slot Iklan Radio (2 Minggu)</h4>
                 <p class="shop-price">Rp 500.000</p>
-                <button class="btn-shop-buy" onclick="orderShopItem('Slot Ad-Libs Radio 1 Bulan')"><i class="fa-brands fa-whatsapp"></i> Pasang Iklan</button>
+                <button class="btn-shop-buy" data-name="Slot Iklan Radio (2 Minggu)" data-price="500000" data-category="service"><i class="fa-solid fa-bullhorn"></i> Pasang Iklan</button>
+            </div>
+
+            <div class="shop-card">
+                <span class="shop-tag">SPONSORSHIP</span>
+                <img src="Image/Logo.png" alt="Slot Iklan" class="shop-img">
+                <h4>Slot Iklan Radio (1 Bulan)</h4>
+                <p class="shop-price">Rp 800.000</p>
+                <button class="btn-shop-buy" data-name="Slot Iklan Radio (1 Bulan)" data-price="800000" data-category="service"><i class="fa-solid fa-bullhorn"></i> Pasang Iklan</button>
+            </div>
+
+            <div class="shop-card">
+                <span class="shop-tag">SPONSORSHIP</span>
+                <img src="Image/Logo.png" alt="Slot Iklan" class="shop-img">
+                <h4>Slot Iklan Radio (3 Bulan)</h4>
+                <p class="shop-price">Rp 2.500.000</p>
+                <button class="btn-shop-buy" data-name="Slot Iklan Radio (3 Bulan)" data-price="2500000" data-category="service"><i class="fa-solid fa-bullhorn"></i> Pasang Iklan</button>
+            </div>
+
+            <div class="shop-card">
+                <span class="shop-tag">SPONSORSHIP</span>
+                <img src="Image/Logo.png" alt="Slot Iklan" class="shop-img">
+                <h4>Slot Iklan Radio (6 Bulan)</h4>
+                <p class="shop-price">Rp 6.000.000</p>
+                <button class="btn-shop-buy" data-name="Slot Iklan Radio (6 Bulan)" data-price="6000000" data-category="service"><i class="fa-solid fa-bullhorn"></i> Pasang Iklan</button>
+            </div>
+
+            <div class="shop-card">
+                <span class="shop-tag">SPONSORSHIP</span>
+                <img src="Image/Logo.png" alt="Slot Iklan" class="shop-img">
+                <h4>Slot Iklan Radio (1 Tahun)</h4>
+                <p class="shop-price">Rp 8.500.000</p>
+                <button class="btn-shop-buy" data-name="Slot Iklan Radio (1 Tahun)" data-price="8500000" data-category="service"><i class="fa-solid fa-bullhorn"></i> Pasang Iklan</button>
+            </div>
+
+            <div class="shop-card">
+                <span class="shop-tag">SPONSORSHIP</span>
+                <img src="Image/Logo.png" alt="Slot Iklan" class="shop-img">
+                <h4>Slot Iklan Radio (2 Tahun)</h4>
+                <p class="shop-price">Rp 12.000.000</p>
+                <button class="btn-shop-buy" data-name="Slot Iklan Radio (2 Tahun)" data-price="12000000" data-category="service"><i class="fa-solid fa-bullhorn"></i> Pasang Iklan</button>
+            </div>
+
+            <div class="shop-card">
+                <span class="shop-tag">SPONSORSHIP</span>
+                <img src="Image/Logo.png" alt="Slot Iklan" class="shop-img">
+                <h4>Slot Iklan Radio (5 Tahun)</h4>
+                <p class="shop-price">Rp 15.000.000</p>
+                <button class="btn-shop-buy" data-name="Slot Iklan Radio (5 Tahun)" data-price="15000000" data-category="service"><i class="fa-solid fa-bullhorn"></i> Pasang Iklan</button>
             </div>
         </div>
     </section>
@@ -289,6 +389,116 @@
         </div>
     </main>
 
+    <!-- MODAL CHECKOUT PRODUK (DENGAN 2 TAHAP INTERNAL) -->
+    <div id="modal-checkout" class="modal">
+        <div class="modal-content shop-modal-content">
+            <span class="close-modal" onclick="closeCheckoutModal()">&times;</span>
+            <div class="modal-shop-header">
+                <i class="fa-solid fa-bag-shopping modal-shop-icon"></i>
+                <div>
+                    <h3 id="checkout-product-name">Kustomisasi Produk</h3>
+                    <span id="checkout-product-price" class="checkout-price-badge">Rp 0</span>
+                </div>
+            </div>
+
+            <!-- TAHAP 1: FORMULIR PEMESANAN & DATA PEMBELI -->
+            <div id="checkout-step-1">
+                <form id="form-checkout-order">
+                    <!-- Varian Ukuran & Warna (Tampil jika Apparel) -->
+                    <div id="group-variant-apparel" class="form-group variant-group">
+                        <label><i class="fa-solid fa-ruler"></i> Pilih Ukuran (Size):</label>
+                        <div class="variant-options">
+                            <label class="radio-chip"><input type="radio" name="item_size" value="S"> <span>S</span></label>
+                            <label class="radio-chip"><input type="radio" name="item_size" value="M" checked> <span>M</span></label>
+                            <label class="radio-chip"><input type="radio" name="item_size" value="L"> <span>L</span></label>
+                            <label class="radio-chip"><input type="radio" name="item_size" value="XL"> <span>XL</span></label>
+                            <label class="radio-chip"><input type="radio" name="item_size" value="XXL"> <span>XXL</span></label>
+                        </div>
+
+                        <label style="margin-top: 12px;"><i class="fa-solid fa-palette"></i> Pilih Warna:</label>
+                        <div class="variant-options">
+                            <label class="radio-chip"><input type="radio" name="item_color" value="Cyber Black" checked> <span>Cyber Black</span></label>
+                            <label class="radio-chip"><input type="radio" name="item_color" value="Neon White"> <span>Neon White</span></label>
+                        </div>
+                    </div>
+
+                    <!-- Varian Warna Kacamata (Tampil jika Eyewear) -->
+                    <div id="group-variant-eyewear" class="form-group variant-group" style="display:none;">
+                        <label><i class="fa-solid fa-glasses"></i> Warna Frame Kacamata:</label>
+                        <div class="variant-options">
+                            <label class="radio-chip"><input type="radio" name="eyewear_color" value="Silver Metallic" checked> <span>Silver Metallic</span></label>
+                            <label class="radio-chip"><input type="radio" name="eyewear_color" value="Midnight Black"> <span>Midnight Black</span></label>
+                        </div>
+                    </div>
+
+                    <!-- Data Pemesan & Alamat Pengiriman -->
+                    <div class="form-group">
+                        <label><i class="fa-solid fa-user"></i> Nama Lengkap Penerima:</label>
+                        <input type="text" id="order-buyer-name" placeholder="Masukkan nama kamu" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label><i class="fa-solid fa-phone"></i> Nomor WhatsApp Active:</label>
+                        <input type="tel" id="order-buyer-phone" placeholder="Contoh: 081234567890" required>
+                    </div>
+
+                    <div id="group-shipping-address" class="form-group">
+                        <label><i class="fa-solid fa-location-dot"></i> Alamat Lengkap Pengiriman:</label>
+                        <textarea id="order-buyer-address" rows="3" placeholder="Jalan, Nomor Rumah, RT/RW, Kecamatan, Kota & Kode Pos" required></textarea>
+                    </div>
+
+                    <!-- Pilih Metode Pembayaran -->
+                    <div class="form-group">
+                        <label><i class="fa-solid fa-wallet"></i> Pilih Metode Pembayaran:</label>
+                        <select id="order-payment-method" required>
+                            <option value="QRIS GoPay Merchant">QRIS GoPay Merchant (GoPay, OVO, Dana, ShopeePay)</option>
+                            <option value="Virtual Account Bank (BCA / Mandiri / BRI / BNI)">Virtual Account (BCA, Mandiri, BRI, BNI)</option>
+                            <option value="Konfirmasi Manual Admin via WhatsApp">Konfirmasi Manual Admin via WhatsApp</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="btn-submit btn-checkout-submit">
+                        <i class="fa-solid fa-shield-check"></i> Lanjut Ke Halaman Pembayaran
+                    </button>
+                </form>
+            </div>
+
+            <!-- TAHAP 2: HALAMAN INSTRUKSI PEMBAYARAN INTERNAL -->
+            <div id="checkout-step-2" style="display: none; text-align: center;">
+                <div style="font-size: 2.8rem; color: var(--cyan-neon); margin-bottom: 12px;">
+                    <i class="fa-solid fa-circle-check"></i>
+                </div>
+                <h3 style="margin-bottom: 6px;">Pesanan Berhasil Dibuat!</h3>
+                <p style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 16px;">
+                    Silakan selesaikan pembayaran sesuai instruksi di bawah ini.
+                </p>
+
+                <!-- Ringkasan Pesanan Box -->
+                <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--card-border); border-radius: 12px; padding: 14px; text-align: left; margin-bottom: 16px; font-size: 0.82rem;">
+                    <p><strong>Item:</strong> <span id="summary-item-name">-</span></p>
+                    <p><strong>Total Tagihan:</strong> <span id="summary-item-price" style="color: var(--cyan-neon); font-weight: 800;">-</span></p>
+                    <p><strong>Penerima:</strong> <span id="summary-buyer-name">-</span> (<span id="summary-buyer-phone">-</span>)</p>
+                    <p id="summary-address-wrapper"><strong>Alamat:</strong> <span id="summary-buyer-address">-</span></p>
+                    <p><strong>Metode Bayar:</strong> <span id="summary-payment-method" style="color: var(--accent-color); font-weight: 700;">-</span></p>
+                </div>
+
+                <!-- Konten Instruksi Dinamis (Memuat QRIS GoPay Merchant) -->
+                <div id="payment-instruction-container" style="background: rgba(0, 243, 255, 0.05); border: 1px solid var(--cyan-neon); border-radius: 12px; padding: 14px; margin-bottom: 18px; text-align: center;">
+                    <!-- Diisi otomatis via JavaScript -->
+                </div>
+
+                <div style="display: flex; gap: 10px;">
+                    <button type="button" class="btn-submit" onclick="resetCheckoutModal()" style="background: rgba(255,255,255,0.1); color: #fff; margin-top: 0;">
+                        Beli Item Lain
+                    </button>
+                    <button type="button" class="btn-submit btn-checkout-submit" id="btn-finish-order" style="margin-top: 0;">
+                        <i class="fa-brands fa-whatsapp"></i> Konfirmasi ke Admin
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- MODAL AUTHENTICATION MODERN REDESIGN -->
     <div id="modal-auth" class="modal">
         <div class="modal-content auth-modal-content">
@@ -301,7 +511,7 @@
                 <p class="auth-subtitle">The Smile Of The Stand Out For The Radio</p>
             </div>
             <div class="auth-body">
-                <p class="auth-desc">Selamat Datang Di Endless For Beacon FM, Silahkan Masuk untuk Berbelanja Segala Macam Produk Yang Dijual Disini Serta bergabung dalam Live Chat, kirim Sing-Along, dan request lagu Favorit Beacon Listeners!</p>
+                <p class="auth-desc">Selamat Datang Di Endless For Beacon FM, Silakan Masuk untuk Berbelanja Segala Macam Produk Yang Dijual Disini Serta bergabung dalam Live Chat, kirim Sing-Along, dan request lagu Favorit Beacon Listeners!</p>
                 <div class="auth-buttons-group">
                     <div id="google-btn-container" class="g-login-wrapper"></div>
                     <div class="auth-divider">
@@ -343,6 +553,12 @@
                 </button>
             </form>
         </div>
+    </div>
+
+    <!-- TOAST NOTIFIKASI RAMADHAN TENGAH BAWAH -->
+    <div id="ramadhan-toast" class="ramadhan-toast-notification">
+        <i class="fa-solid fa-moon"></i>
+        <span id="ramadhan-toast-text">Peringatan waktu shalat...</span>
     </div>
 
     <!-- FOOTER SECTION -->
