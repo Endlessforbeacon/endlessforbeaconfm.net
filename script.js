@@ -95,7 +95,7 @@ const schedules = [
         days: [6],
         title: "Endless For Beacon Throwback",
         desc: "Waktunya putar balik kenangan di malam Sabtu! Endless For Beacon Throwback ngajak kamu bernostalgia lewat lagu-lagu throwback ikonik dan era-era berkesan yang bikin senyum-senyum sendiri—cocok buat nemenin malam minggu santai di rumah, nongkrong, atau road trip tipis.",
-        img: "Image/Program/Endless For Beacon Throwback.jpeg"
+        img: "Image/Program/Endless For Beacon Throwback New Logo.jpeg"
     },
     {
         startHour: 20,
@@ -103,7 +103,7 @@ const schedules = [
         days: [0],
         title: "Losari After Hours",
         desc: "Menutup akhir pekan dengan nuansa malam yang lebih smooth dan berkesan. Terinspirasi dari vibe senja dan malam khas Makassar, Losari After Hours hadir buat nemenin waktu santai Minggu malam, melepas penat weekend, dan menyiapkan mood terbaik sebelum memulai pekan baru.",
-        img: "Image/Program/Endless For Beacon Throwback.jpeg"
+        img: "Image/Program/Losari After Hours.jpeg"
     }
 ];
 
